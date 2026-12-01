@@ -1,0 +1,12 @@
+[
+  {"Id": 1, "Name": "1-1 초원길", "FieldMonsterId": 2001, "FieldMonsterCount": 10, "BossMonsterId": null, "GoldReward": 10, "FirstClearElifReward": 10},
+  {"Id": 2, "Name": "1-2 숲속길", "FieldMonsterId": 2001, "FieldMonsterCount": 11, "BossMonsterId": null, "GoldReward": 20, "FirstClearElifReward": 10},
+  {"Id": 3, "Name": "1-3 바위길", "FieldMonsterId": 2002, "FieldMonsterCount": 12, "BossMonsterId": null, "GoldReward": 30, "FirstClearElifReward": 10},
+  {"Id": 4, "Name": "1-4 이슬 초원", "FieldMonsterId": 2001, "FieldMonsterCount": 13, "BossMonsterId": null, "GoldReward": 40, "FirstClearElifReward": 10},
+  {"Id": 5, "Name": "1-5 버섯 숲", "FieldMonsterId": 2002, "FieldMonsterCount": 14, "BossMonsterId": null, "GoldReward": 50, "FirstClearElifReward": 10},
+  {"Id": 6, "Name": "1-6 오래된 숲", "FieldMonsterId": 2002, "FieldMonsterCount": 15, "BossMonsterId": null, "GoldReward": 60, "FirstClearElifReward": 10},
+  {"Id": 7, "Name": "1-7 고갯길", "FieldMonsterId": 2003, "FieldMonsterCount": 16, "BossMonsterId": null, "GoldReward": 70, "FirstClearElifReward": 10},
+  {"Id": 8, "Name": "1-8 바람 골짜기", "FieldMonsterId": 2002, "FieldMonsterCount": 17, "BossMonsterId": null, "GoldReward": 80, "FirstClearElifReward": 10},
+  {"Id": 9, "Name": "1-9 돌다리", "FieldMonsterId": 2003, "FieldMonsterCount": 18, "BossMonsterId": null, "GoldReward": 90, "FirstClearElifReward": 10},
+  {"Id": 10, "Name": "1-10 골렘의 정원", "FieldMonsterId": 2002, "FieldMonsterCount": 20, "BossMonsterId": 2003, "GoldReward": 100, "FirstClearElifReward": 10}
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "Id": 1001,
+    "Name": "임시 수호자",
+    "BaseStar": 1,
+    "AttackType": 1,
+    "Position": 1,
+    "MaxHp": 300,
+    "PhysicalAttack": 30,
+    "MagicAttack": 0,
+    "PhysicalDefense": 20,
+    "MagicDefense": 10
+  },
+  {
+    "Id": 1002,
+    "Name": "임시 사수",
+    "BaseStar": 2,
+    "AttackType": 1,
+    "Position": 2,
+    "MaxHp": 180,
+    "PhysicalAttack": 50,
+    "MagicAttack": 0,
+    "PhysicalDefense": 8,
+    "MagicDefense": 8
+  },
+  {
+    "Id": 1003,
+    "Name": "임시 마법사",
+    "BaseStar": 3,
+    "AttackType": 2,
+    "Position": 3,
+    "MaxHp": 150,
+    "PhysicalAttack": 0,
+    "MagicAttack": 60,
+    "PhysicalDefense": 5,
+    "MagicDefense": 15
+  }
+]

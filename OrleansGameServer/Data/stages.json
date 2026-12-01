@@ -1,0 +1,26 @@
+[
+  {
+    "Id": 1,
+    "Name": "초원길",
+    "FieldMonsterId": 2001,
+    "BossMonsterId": 2001,
+    "GoldReward": 10,
+    "FirstClearElifReward": 10
+  },
+  {
+    "Id": 2,
+    "Name": "숲속길",
+    "FieldMonsterId": 2001,
+    "BossMonsterId": 2002,
+    "GoldReward": 20,
+    "FirstClearElifReward": 10
+  },
+  {
+    "Id": 3,
+    "Name": "바위길",
+    "FieldMonsterId": 2002,
+    "BossMonsterId": 2003,
+    "GoldReward": 30,
+    "FirstClearElifReward": 10
+  }
+]

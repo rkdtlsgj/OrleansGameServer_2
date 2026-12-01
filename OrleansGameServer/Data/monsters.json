@@ -1,0 +1,32 @@
+[
+  {
+    "Id": 2001,
+    "Name": "훈련 슬라임",
+    "AttackType": 1,
+    "MaxHp": 120,
+    "PhysicalAttack": 15,
+    "MagicAttack": 0,
+    "PhysicalDefense": 5,
+    "MagicDefense": 2
+  },
+  {
+    "Id": 2002,
+    "Name": "훈련 위습",
+    "AttackType": 2,
+    "MaxHp": 160,
+    "PhysicalAttack": 0,
+    "MagicAttack": 24,
+    "PhysicalDefense": 8,
+    "MagicDefense": 5
+  },
+  {
+    "Id": 2003,
+    "Name": "훈련 골렘",
+    "AttackType": 1,
+    "MaxHp": 500,
+    "PhysicalAttack": 45,
+    "MagicAttack": 0,
+    "PhysicalDefense": 25,
+    "MagicDefense": 20
+  }
+]

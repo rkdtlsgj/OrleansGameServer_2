@@ -1,0 +1,42 @@
+[
+  {
+    "Id": 1,
+    "Name": "던전 1",
+    "MonsterId": 2001,
+    "MonsterCount": 3,
+    "StarCandyCost": 10,
+    "TicketCost": 0,
+    "GoldReward": 10,
+    "ElifReward": 0
+  },
+  {
+    "Id": 2,
+    "Name": "던전 2",
+    "MonsterId": 2002,
+    "MonsterCount": 3,
+    "StarCandyCost": 0,
+    "TicketCost": 1,
+    "GoldReward": 0,
+    "ElifReward": 10
+  },
+  {
+    "Id": 3,
+    "Name": "던전 3",
+    "MonsterId": 2003,
+    "MonsterCount": 3,
+    "StarCandyCost": 10,
+    "TicketCost": 0,
+    "GoldReward": 10,
+    "ElifReward": 0
+  },
+  {
+    "Id": 4,
+    "Name": "던전 4",
+    "MonsterId": 2003,
+    "MonsterCount": 3,
+    "StarCandyCost": 0,
+    "TicketCost": 1,
+    "GoldReward": 0,
+    "ElifReward": 10
+  }
+]

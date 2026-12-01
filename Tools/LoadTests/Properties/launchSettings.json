@@ -1,0 +1,6 @@
+{
+  "profiles": {
+    "안내만 표시": { "commandName": "Project" },
+    "승인된 테스트 DB 측정": { "commandName": "Project", "commandLineArgs": "--run-approved" }
+  }
+}
