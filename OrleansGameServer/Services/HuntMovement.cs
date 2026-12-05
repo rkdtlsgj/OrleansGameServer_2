@@ -20,10 +20,17 @@ internal sealed class HuntMovement
 
     private sealed record Segment(int FromX, int FromY, int ToX, int ToY, long StartsAtMs, int DurationMs);
 
-    internal HuntMovement(int fromX, int fromY, PlayerHuntMonsterSnapshot target, int speedMmPerMs = 2, int attackRangeMm = 1000)
+    internal HuntMovement(int fromX, int fromY, PlayerHuntMonsterSnapshot target, int speedMmPerMs = 2, int attackRangeMm = 1000,
+        int jumpDurationMs = 1000, int dropDurationMs = 600)
     {
         if (speedMmPerMs <= 0 || attackRangeMm < 0)
             throw new ArgumentOutOfRangeException(nameof(speedMmPerMs));
+
+        if (jumpDurationMs <= 0)
+            throw new ArgumentOutOfRangeException(nameof(jumpDurationMs));
+
+        if (dropDurationMs <= 0)
+            throw new ArgumentOutOfRangeException(nameof(dropDurationMs));
 
         _speedMmPerMs = speedMmPerMs;
         int layer = Array.FindIndex(Platforms, platform => platform.HeightMm == fromY);
@@ -44,7 +51,7 @@ internal sealed class HuntMovement
             PlayerHuntPlatformSnapshot next = Platforms[nextLayer];
             int takeoffX = Math.Clamp(x, Math.Max(current.LeftMm, next.LeftMm), Math.Min(current.RightMm, next.RightMm));
             Walk(x, takeoffX, current.HeightMm);
-            Add(takeoffX, current.HeightMm, takeoffX, next.HeightMm, nextLayer > layer ? 1000 : 600);
+            Add(takeoffX, current.HeightMm, takeoffX, next.HeightMm, nextLayer > layer ? jumpDurationMs : dropDurationMs);
             x = takeoffX;
             layer = nextLayer;
         }
@@ -130,7 +137,10 @@ internal sealed class HuntMovementState
 {
     private const int SpeedMmPerMs = 2;
     private const int InputLifetimeMs = 750;
-    private const double GravityMmPerMsSquared = 0.01;
+    private const int JumpDurationMs = 700;
+    private const int DropDurationMs = 400;
+    // 발판 끝 낙하도 아래 점프처럼 한 층(1,800mm)을 400ms에 내려온다.
+    private const double GravityMmPerMsSquared = 2.0 * 1800 / (DropDurationMs * DropDurationMs);
     private HuntMovement? _automatic;
     private long _automaticStartedAtMs;
     private long? _automaticLandingAtMs;
@@ -334,7 +344,8 @@ internal sealed class HuntMovementState
 
     private void StartAutomatic(long nowMs)
     {
-        _automatic = new HuntMovement(X, Y, _target);
+        // 캐릭터만 공중 이동을 빠르게 한다. 몬스터는 기본 이동 시간을 유지한다.
+        _automatic = new HuntMovement(X, Y, _target, jumpDurationMs: JumpDurationMs, dropDurationMs: DropDurationMs);
         _automaticStartedAtMs = nowMs;
         _automaticLandingAtMs = null;
         (X, Y, Airborne) = _automatic.PositionAt(0);
@@ -353,7 +364,7 @@ internal sealed class HuntMovementState
             return;
 
         destination ??= current;
-        _flight = new(Y, destination.HeightMm, nowMs, dropThrough ? 600 : 1000,
+        _flight = new(Y, destination.HeightMm, nowMs, dropThrough ? DropDurationMs : JumpDurationMs,
             Math.Max(current.LeftMm, destination.LeftMm), Math.Min(current.RightMm, destination.RightMm));
         Airborne = true;
     }

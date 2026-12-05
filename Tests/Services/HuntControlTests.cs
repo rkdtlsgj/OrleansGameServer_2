@@ -32,18 +32,18 @@ public class HuntControlTests
         var combat = new MovementProbe(clock);
         Advance(combat, clock, 1000);
         combat.ApplyControl(new(1, 0, true, false, false));
-        Advance(combat, clock, 500);
+        Advance(combat, clock, 350);
         Assert.True(combat.IsAirborne);
         Assert.Equal(1800, combat.PlayerHeightMm);
         combat.ApplyControl(new(1, 0, true, false, false));
-        Advance(combat, clock, 500);
+        Advance(combat, clock, 350);
         Assert.False(combat.IsAirborne);
         Assert.Equal(1800, combat.PlayerHeightMm);
         combat.ApplyControl(new(2, 0, false, true, false));
-        Advance(combat, clock, 300);
+        Advance(combat, clock, 200);
         Assert.True(combat.IsAirborne);
         Assert.Equal(1350, combat.PlayerHeightMm);
-        Advance(combat, clock, 300);
+        Advance(combat, clock, 200);
         Assert.False(combat.IsAirborne);
         Assert.Equal(0, combat.PlayerHeightMm);
     }
@@ -55,12 +55,12 @@ public class HuntControlTests
         var combat = new MovementProbe(clock);
         Advance(combat, clock, 1000);
         combat.SetTarget(new(2, 2001, 5000) { HeightMm = 1800 });
-        Advance(combat, clock, 500);
+        Advance(combat, clock, 350);
         Assert.True(combat.IsAirborne);
         var before = (combat.PlayerPositionMm, combat.PlayerHeightMm);
         combat.ApplyControl(new(1, 0, false, false, false));
         Assert.Equal(before, (combat.PlayerPositionMm, combat.PlayerHeightMm));
-        Advance(combat, clock, 1000);
+        Advance(combat, clock, 350);
         Assert.Equal((2000, 1800, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
         combat.ApplyControl(new(2, 0, false, false, true));
         Advance(combat, clock, 1000);
@@ -141,11 +141,11 @@ public class HuntControlTests
         var combat = new MovementProbe(clock);
         Advance(combat, clock, 1000);
         combat.ApplyControl(new(1, 1, true, false, false));
-        Advance(combat, clock, 500);
-        Assert.Equal((3000, 1800, true), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
+        Advance(combat, clock, 350);
+        Assert.Equal((2700, 1800, true), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
         combat.ApplyControl(new(2, 0, true, false, false));
-        Advance(combat, clock, 500);
-        Assert.Equal((3000, 1800, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
+        Advance(combat, clock, 350);
+        Assert.Equal((2700, 1800, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
     }
 
     [Fact]
@@ -155,13 +155,13 @@ public class HuntControlTests
         var combat = new MovementProbe(clock);
         Advance(combat, clock, 1000);
         combat.ApplyControl(new(1, 0, true, false, false));
-        Advance(combat, clock, 500);
+        Advance(combat, clock, 350);
         combat.ApplyControl(new(2, 0, false, false, true));
         Assert.Equal((2000, 1800, true), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
-        Advance(combat, clock, 500);
+        Advance(combat, clock, 350);
         Assert.Equal(1800, combat.PlayerHeightMm);
         Assert.True(combat.IsAirborne);
-        Advance(combat, clock, 600);
+        Advance(combat, clock, 400);
         Assert.Equal((2000, 0, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
     }
 

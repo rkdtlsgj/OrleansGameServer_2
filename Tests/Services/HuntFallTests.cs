@@ -25,7 +25,7 @@ public class HuntFallTests
         combat.ApplyControl(new(2, 1, false, false, false));
         Step(500);
         combat.ApplyControl(new(3, 0, true, false, false));
-        Step(1000);
+        Step(700);
 
         for (int sequence = 4; sequence <= 11; sequence++)
         {
@@ -35,12 +35,12 @@ public class HuntFallTests
 
         Assert.Equal((14000, 1800, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
         combat.ApplyControl(new(12, 1, false, false, false));
-        Step(301);
-        Assert.Equal((14602, 1350, true), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
+        Step(201);
+        Assert.Equal((14402, 1350, true), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
         Assert.Equal(3, combat.AliveMonsters.Length);
         Assert.True(combat.PlayerHp > 0);
-        Step(300);
-        Assert.Equal((15202, 0, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
+        Step(200);
+        Assert.Equal((14802, 0, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
         combat.ApplyControl(new(13, 1, false, false, false));
         Step(2000);
         Assert.Equal((16000, 0, false), (combat.PlayerPositionMm, combat.PlayerHeightMm, combat.IsAirborne));
@@ -55,10 +55,10 @@ public class HuntFallTests
         combat.ApplyControl(new(2, -1, false, false, false));
         Advance(combat, clock, 1);
         Assert.Equal((1998, 1800, true), Position(combat));
-        Advance(combat, clock, 300);
-        Assert.Equal((1398, 1350, true), Position(combat));
-        Advance(combat, clock, 300);
-        Assert.Equal((798, 0, false), Position(combat));
+        Advance(combat, clock, 200);
+        Assert.Equal((1598, 1350, true), Position(combat));
+        Advance(combat, clock, 200);
+        Assert.Equal((1198, 0, false), Position(combat));
     }
 
     [Fact]
@@ -67,8 +67,8 @@ public class HuntFallTests
         var clock = new FakeTimeProvider();
         var combat = AtUpperLeft(clock);
         combat.ApplyControl(new(5, -1, false, false, false));
-        Advance(combat, clock, 601);
-        Assert.Equal((2798, 1800, false), Position(combat));
+        Advance(combat, clock, 401);
+        Assert.Equal((3198, 1800, false), Position(combat));
     }
 
     [Fact]
@@ -111,9 +111,9 @@ public class HuntFallTests
         Advance(combat, clock, 101);
         combat.ApplyControl(new(6, 1, false, false, false));
         Advance(combat, clock, 201);
-        Assert.Equal((4200, 3147, true), Position(combat));
-        Advance(combat, clock, 299);
-        Assert.Equal((4798, 1800, false), Position(combat));
+        Assert.Equal((4200, 2581, true), Position(combat));
+        Advance(combat, clock, 99);
+        Assert.Equal((4398, 1800, false), Position(combat));
     }
 
     [Fact]
@@ -122,18 +122,18 @@ public class HuntFallTests
         var clock = new FakeTimeProvider();
         var combat = AtUpperLeft(clock);
         combat.ApplyControl(new(5, -1, false, false, false));
-        Advance(combat, clock, 301);
+        Advance(combat, clock, 101);
         combat.ApplyControl(new(6, 0, false, false, true));
         Advance(combat, clock, 100);
-        Assert.Equal((3398, 2800, true), Position(combat));
+        Assert.Equal((3798, 3150, true), Position(combat));
         combat.ApplyControl(new(7, 1, false, false, false));
         Advance(combat, clock, 100);
-        Assert.Equal((3598, 2350, true), Position(combat));
+        Assert.Equal((3998, 2588, true), Position(combat));
         combat.ApplyControl(new(8, 0, false, false, true));
         Advance(combat, clock, 100);
-        Assert.Equal((3598, 1800, true), Position(combat));
-        Advance(combat, clock, 600);
-        Assert.Equal((3598, 0, false), Position(combat));
+        Assert.Equal((3998, 1800, true), Position(combat));
+        Advance(combat, clock, 400);
+        Assert.Equal((3998, 0, false), Position(combat));
         Assert.True(combat.AutoHunt);
     }
 
@@ -149,7 +149,7 @@ public class HuntFallTests
         Assert.Equal(1500, combat.PlayerPositionMm);
         Assert.True(combat.IsAirborne);
         Assert.InRange(combat.PlayerHeightMm, 1, 1799);
-        Advance(combat, clock, 301);
+        Advance(combat, clock, 101);
         Assert.Equal((1500, 0, false), Position(combat));
     }
 
@@ -159,9 +159,9 @@ public class HuntFallTests
         var clock = new FakeTimeProvider();
         var combat = AtMiddleLeft(clock);
         combat.ApplyControl(new(2, -1, false, false, false));
-        Advance(combat, clock, 301);
+        Advance(combat, clock, 201);
         combat.ApplyControl(new(3, 1, true, false, false));
-        Advance(combat, clock, 300);
+        Advance(combat, clock, 200);
         Assert.Equal((1998, 0, false), Position(combat));
     }
 
@@ -171,12 +171,12 @@ public class HuntFallTests
         var clock = new FakeTimeProvider();
         var combat = AtMiddleLeft(clock);
         combat.ApplyControl(new(2, -1, false, false, false));
-        Advance(combat, clock, 301);
+        Advance(combat, clock, 201);
         combat.ApplyControl(new(3, 0, false, false, true));
-        Assert.Equal((1398, 1350, true), Position(combat));
-        Advance(combat, clock, 300);
-        Assert.Equal((1398, 0, false), Position(combat));
-        Advance(combat, clock, 301);
+        Assert.Equal((1598, 1350, true), Position(combat));
+        Advance(combat, clock, 200);
+        Assert.Equal((1598, 0, false), Position(combat));
+        Advance(combat, clock, 201);
         Assert.Equal((2000, 0, false), Position(combat));
     }
 
@@ -222,7 +222,7 @@ public class HuntFallTests
         var combat = new MovementProbe(clock);
         Advance(combat, clock, 1000);
         combat.ApplyControl(new(1, 0, true, false, false));
-        Advance(combat, clock, 1000);
+        Advance(combat, clock, 700);
         Assert.Equal((2000, 1800, false), Position(combat));
         return combat;
     }
@@ -235,7 +235,7 @@ public class HuntFallTests
         combat.ApplyControl(new(3, 1, false, false, false));
         Advance(combat, clock, 250);
         combat.ApplyControl(new(4, 0, true, false, false));
-        Advance(combat, clock, 1000);
+        Advance(combat, clock, 700);
         Assert.Equal((4000, 3600, false), Position(combat));
         return combat;
     }

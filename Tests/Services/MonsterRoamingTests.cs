@@ -82,11 +82,11 @@ public class MonsterRoamingTests
         Assert.False(combat.Target.Airborne);
         Assert.Equal(0, combat.Target.Height);
 
-        combat.Update(2000);
+        combat.Update(1700);
         Assert.Equal((1800, false), (combat.PlayerHeightMm, combat.IsAirborne));
-        combat.Update(2350);
+        combat.Update(2050);
         Assert.False(combat.Target.Airborne);
-        combat.Update(2450);
+        combat.Update(2150);
         Assert.True(combat.Target.Airborne);
         Assert.True(combat.Target.Height > 0);
     }
@@ -323,13 +323,13 @@ public class MonsterRoamingTests
     {
         var combat = new HuntCombat(Player(), [new(1, 2001, 2000)]);
         combat.ApplyControl(new(1, 1, true, false, false), 0);
-        combat.Update(650);
+        combat.Update(500);
         Assert.True(combat.IsAirborne);
         Assert.True(combat.PlayerHeightMm > 700);
         Assert.Equal(333, combat.PlayerHp);
-        combat.Update(750);
+        combat.Update(550);
         Assert.True(combat.IsAirborne);
-        Assert.Equal(675, combat.PlayerHeightMm);
+        Assert.Equal(606, combat.PlayerHeightMm);
         Assert.Equal(332, combat.PlayerHp);
     }
 

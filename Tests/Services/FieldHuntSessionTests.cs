@@ -124,7 +124,7 @@ public class FieldHuntSessionTests
         game.Clock.Advance(TimeSpan.FromMinutes(1));
         var cleared = await game.Command(FieldHuntAction.Poll);
         Assert.Equal(FieldHuntStatus.Cleared, cleared.Hunt!.Status);
-        Assert.Equal(new PlayerHuntMonsterHitSnapshot(10, 10, 120) { OccurredAtMs = 9800 }, cleared.Hunt.LastMonsterHit);
+        Assert.Equal(new PlayerHuntMonsterHitSnapshot(10, 10, 120) { OccurredAtMs = 9150 }, cleared.Hunt.LastMonsterHit);
         Assert.Equal(1, cleared.Hunt.HighestClearedStageId);
         Assert.Equal(new PlayerFieldHuntClear(cleared.Hunt.HuntId, 1, 1, true, 10, 10), cleared.Hunt.LastClear);
         game.StartError = ErrorCode.FormationNotSet;
@@ -252,7 +252,7 @@ public class FieldHuntSessionTests
         var stopped = await game.Command(FieldHuntAction.Stop);
         Assert.Equal(FieldHuntStatus.Stopped, stopped.Hunt!.Status);
         Assert.Equal(1, stopped.Hunt.AttemptNumber);
-        Assert.Equal(new PlayerHuntMonsterHitSnapshot(10, 10, 120) { OccurredAtMs = 9800 }, stopped.Hunt.LastMonsterHit);
+        Assert.Equal(new PlayerHuntMonsterHitSnapshot(10, 10, 120) { OccurredAtMs = 9150 }, stopped.Hunt.LastMonsterHit);
         Assert.Equal(new PlayerFieldHuntClear(stopped.Hunt.HuntId, 1, 1, true, 10, 10), stopped.Hunt.LastClear);
         Assert.Equal(stopped, await game.Command(FieldHuntAction.Poll));
         Assert.Equal(stopped, await game.Command(FieldHuntAction.Stop));

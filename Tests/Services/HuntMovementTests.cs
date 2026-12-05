@@ -5,6 +5,97 @@ namespace OrleansGameServer.Tests.Services;
 
 public class HuntMovementTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlayerJump_KeepsHeightAndLandsInSevenHundredMilliseconds(bool automatic)
+    {
+        var movement = new HuntMovementState();
+        movement.SetTarget(new(1, 2001, 3000), 0);
+        movement.AdvanceTo(1000);
+
+        if (automatic)
+            movement.SetTarget(new(2, 2001, 3000) { HeightMm = 1800 }, 1000);
+        else
+            movement.ApplyControl(new(1, 0, true, false, false), 1000);
+
+        movement.AdvanceTo(1525);
+        Assert.Equal((2000, 2025, true), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(1699);
+        Assert.True(movement.Airborne);
+        movement.AdvanceTo(1700);
+        Assert.Equal((2000, 1800, false), (movement.X, movement.Y, movement.Airborne));
+    }
+
+    [Fact]
+    public void PlayerJump_WithoutUpperPlatform_KeepsNineHundredMillimeterHeight()
+    {
+        var movement = new HuntMovementState();
+        movement.ApplyControl(new(1, 0, true, false, false), 0);
+        movement.AdvanceTo(350);
+        Assert.Equal((0, 900, true), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(700);
+        Assert.Equal((0, 0, false), (movement.X, movement.Y, movement.Airborne));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PlayerDrop_AcceleratesAndLandsInFourHundredMilliseconds(bool automatic)
+    {
+        var movement = new HuntMovementState();
+        movement.SetTarget(new(1, 2001, 3000), 0);
+        movement.AdvanceTo(1000);
+        movement.ApplyControl(new(1, 0, true, false, false), 1000);
+        movement.AdvanceTo(2000);
+
+        if (automatic)
+            movement.ApplyControl(new(2, 0, false, false, true), 2000);
+        else
+            movement.ApplyControl(new(2, 0, false, true, false), 2000);
+
+        movement.AdvanceTo(2200);
+        Assert.Equal((2000, 1350, true), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(2399);
+        Assert.True(movement.Airborne);
+        movement.AdvanceTo(2400);
+        Assert.Equal((2000, 0, false), (movement.X, movement.Y, movement.Airborne));
+    }
+
+    [Fact]
+    public void PlayerJump_HorizontalInputContinuesAfterLandingUntilItsOriginalExpiry()
+    {
+        var movement = new HuntMovementState();
+        movement.SetTarget(new(1, 2001, 3000), 0);
+        movement.AdvanceTo(1000);
+        movement.ApplyControl(new(1, 1, true, false, false), 1000);
+        movement.AdvanceTo(1700);
+        Assert.Equal((3400, 1800, false), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(1750);
+        Assert.Equal((3500, 1800, false), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(3000);
+        Assert.Equal((3500, 1800, false), (movement.X, movement.Y, movement.Airborne));
+    }
+
+    [Fact]
+    public void PlayerWalkOff_UsesTheSameFallTimeAsDropThrough()
+    {
+        var movement = new HuntMovementState();
+        movement.SetTarget(new(1, 2001, 3000), 0);
+        movement.AdvanceTo(1000);
+        movement.ApplyControl(new(1, 0, true, false, false), 1000);
+        movement.AdvanceTo(2000);
+        movement.ApplyControl(new(2, -1, false, false, false), 2000);
+        movement.AdvanceTo(2001);
+        Assert.Equal((1998, 1800, true), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(2201);
+        Assert.Equal((1598, 1350, true), (movement.X, movement.Y, movement.Airborne));
+        movement.AdvanceTo(2400);
+        Assert.True(movement.Airborne);
+        movement.AdvanceTo(2401);
+        Assert.Equal((1198, 0, false), (movement.X, movement.Y, movement.Airborne));
+    }
+
     [Fact]
     public void SpawnedWave_HasDistinctPositionsOnPlatformsAndRoomForTheBoss()
     {

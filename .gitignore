@@ -496,5 +496,9 @@ $RECYCLE.BIN/
 
 # 로컬 콘솔 검증 도구
 /Client/
+/Tests/
 /Tests/Client/
 /OrleansGameServer.Local.sln
+
+# 로컬 포트폴리오 문서
+/output/pdf/
