@@ -10,4 +10,6 @@ internal class PlayerCharacter
     public int CurrentStar { get; set; }
 
     public long ShardCount { get; set; }
+
+    public long EquipmentVersion { get; set; }
 }

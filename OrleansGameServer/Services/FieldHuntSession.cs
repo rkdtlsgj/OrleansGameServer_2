@@ -181,6 +181,29 @@ internal sealed class FieldHuntSession
         return SettleClearAsync(accountId, rewards);
     }
 
+    // 현재 연결은 사냥을 중지한 뒤 장착한다. 재접속은 이전 사냥의 승리부터 정산한다.
+    internal async Task<ErrorCode> PrepareEquipmentAsync(Guid accountId, IFieldHuntRewardStore rewards, Guid connectionId, long bindingVersion)
+    {
+        if (connectionId == Guid.Empty || bindingVersion <= 0)
+            return ErrorCode.InvalidEquipmentRequest;
+
+        if (bindingVersion < _bindingVersion || (bindingVersion == _bindingVersion && connectionId != _connectionId))
+            return ErrorCode.EquipmentStaleConnection;
+
+        if (bindingVersion == _bindingVersion && _combat is not null && !_stopped)
+            return ErrorCode.FieldHuntInProgress;
+
+        ErrorCode settled = await AdvanceAndSettleAsync(accountId, rewards);
+
+        if (settled != ErrorCode.None)
+            return settled;
+
+        _connectionId = connectionId;
+        _bindingVersion = bindingVersion;
+        _stopped = true;
+        return ErrorCode.None;
+    }
+
     // 승리를 처음 관측한 요청(중지 포함)이 지급을 확정한다. 실패하면 판 번호와 영수증을 그대로 둔다.
     private async Task<ErrorCode> SettleClearAsync(Guid accountId, IFieldHuntRewardStore rewards)
     {

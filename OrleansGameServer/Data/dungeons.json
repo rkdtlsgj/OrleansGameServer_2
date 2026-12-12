@@ -7,7 +7,8 @@
     "StarCandyCost": 10,
     "TicketCost": 0,
     "GoldReward": 10,
-    "ElifReward": 0
+    "ElifReward": 0,
+    "EquipmentDefinitionId": 3001
   },
   {
     "Id": 2,
@@ -17,7 +18,8 @@
     "StarCandyCost": 0,
     "TicketCost": 1,
     "GoldReward": 0,
-    "ElifReward": 10
+    "ElifReward": 10,
+    "EquipmentDefinitionId": 3002
   },
   {
     "Id": 3,
@@ -27,7 +29,8 @@
     "StarCandyCost": 10,
     "TicketCost": 0,
     "GoldReward": 10,
-    "ElifReward": 0
+    "ElifReward": 0,
+    "EquipmentDefinitionId": 3003
   },
   {
     "Id": 4,
@@ -37,6 +40,7 @@
     "StarCandyCost": 0,
     "TicketCost": 1,
     "GoldReward": 0,
-    "ElifReward": 10
+    "ElifReward": 10,
+    "EquipmentDefinitionId": 3004
   }
 ]

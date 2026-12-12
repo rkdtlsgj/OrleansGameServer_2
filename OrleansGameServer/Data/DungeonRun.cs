@@ -19,5 +19,7 @@ internal sealed class DungeonRun
     public long TicketsPaid { get; init; }
     public long GoldOnClear { get; init; }
     public long ElifOnClear { get; init; }
+    // 이전 입장 기록은 null이다. 현재 보상표로 장비를 소급 지급하지 않는다.
+    public int? EquipmentDefinitionId { get; init; }
     public DungeonRunStatus Status { get; set; } = DungeonRunStatus.InProgress;
 }

@@ -50,7 +50,8 @@ internal static class DungeonRules
             StarCandyPaid = dungeon.StarCandyCost,
             TicketsPaid = dungeon.TicketCost,
             GoldOnClear = dungeon.GoldReward,
-            ElifOnClear = dungeon.ElifReward
+            ElifOnClear = dungeon.ElifReward,
+            EquipmentDefinitionId = dungeon.EquipmentDefinitionId
         };
         wallet.StarCandy -= entered.StarCandyPaid;
         wallet.DungeonTicket -= entered.TicketsPaid;

@@ -12,7 +12,11 @@ public sealed record PlayerDungeonAdmissionSnapshot(
     [property: Id(3)] long StarCandyPaid,
     [property: Id(4)] long TicketsPaid,
     [property: Id(5)] long GoldOnClear,
-    [property: Id(6)] long ElifOnClear);
+    [property: Id(6)] long ElifOnClear)
+{
+    [Id(7)] public int? EquipmentDefinitionId { get; init; }
+    [Id(8)] public string? EquipmentName { get; init; }
+}
 
 [GenerateSerializer]
 public sealed record PlayerDungeonAdmissionResult(
@@ -30,6 +34,8 @@ public sealed record PlayerDungeonSettlementSnapshot(
     [property: Id(6)] long TicketsRefunded)
 {
     [Id(7)] public PlayerDungeonCombatSnapshot? Combat { get; init; }
+    [Id(8)] public int? EquipmentDefinitionId { get; init; }
+    [Id(9)] public Guid? EquipmentId { get; init; }
 }
 
 [GenerateSerializer]

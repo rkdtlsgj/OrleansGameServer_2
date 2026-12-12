@@ -135,6 +135,10 @@ namespace OrleansGameServer.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("elif_on_clear");
 
+                    b.Property<int?>("EquipmentDefinitionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("equipment_definition_id");
+
                     b.Property<long>("GoldOnClear")
                         .HasColumnType("bigint")
                         .HasColumnName("gold_on_clear");
@@ -161,7 +165,56 @@ namespace OrleansGameServer.Migrations
 
                     b.ToTable("dungeon_runs", null, t =>
                         {
-                            t.HasCheckConstraint("ck_dungeon_runs_valid", "account_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND run_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND connection_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND dungeon_id > 0\r\nAND (\r\n    (\r\n        status IN (1, 2, 3)\r\n        AND (\r\n            (star_candy_paid > 0 AND tickets_paid = 0)\r\n            OR (star_candy_paid = 0 AND tickets_paid > 0)\r\n        )\r\n        AND gold_on_clear >= 0\r\n        AND elif_on_clear >= 0\r\n        AND (gold_on_clear > 0 OR elif_on_clear > 0)\r\n    )\r\n    OR (\r\n        status = 4\r\n        AND star_candy_paid = 0\r\n        AND tickets_paid = 0\r\n        AND gold_on_clear = 0\r\n        AND elif_on_clear = 0\r\n    )\r\n)");
+                            t.HasCheckConstraint("ck_dungeon_runs_valid", "account_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND run_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND connection_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND dungeon_id > 0\r\nAND (equipment_definition_id IS NULL OR equipment_definition_id > 0)\r\nAND (\r\n    (\r\n        status IN (1, 2, 3)\r\n        AND (\r\n            (star_candy_paid > 0 AND tickets_paid = 0)\r\n            OR (star_candy_paid = 0 AND tickets_paid > 0)\r\n        )\r\n        AND gold_on_clear >= 0\r\n        AND elif_on_clear >= 0\r\n        AND (gold_on_clear > 0 OR elif_on_clear > 0)\r\n    )\r\n    OR (\r\n        status = 4\r\n        AND star_candy_paid = 0\r\n        AND tickets_paid = 0\r\n        AND gold_on_clear = 0\r\n        AND elif_on_clear = 0\r\n        AND equipment_definition_id IS NULL\r\n    )\r\n)");
+                        });
+                });
+
+            modelBuilder.Entity("OrleansGameServer.Data.EquipmentOperation", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("integer")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.PrimitiveCollection<Guid[]>("EquipmentIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("equipment_ids");
+
+                    b.PrimitiveCollection<int[]>("ExpectedLevels")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("expected_levels");
+
+                    b.Property<long>("GoldDelta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("gold_delta");
+
+                    b.Property<int?>("NewLevel")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_level");
+
+                    b.Property<long>("StoneDelta")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stone_delta");
+
+                    b.HasKey("AccountId", "OperationId")
+                        .HasName("pk_equipment_operations");
+
+                    b.ToTable("equipment_operations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_equipment_operations_valid", "operation_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND cardinality(equipment_ids) BETWEEN 1 AND 50\r\nAND cardinality(equipment_ids) = cardinality(expected_levels)\r\nAND 0 <= ALL(expected_levels) AND 10 >= ALL(expected_levels)\r\nAND ((action = 1 AND gold_delta = 0 AND stone_delta > 0 AND new_level IS NULL)\r\n  OR (action = 2 AND gold_delta > 0 AND stone_delta = 0 AND new_level IS NULL)\r\n  OR (action = 3 AND cardinality(equipment_ids) = 1 AND gold_delta < 0 AND stone_delta < 0\r\n      AND new_level IS NOT NULL AND new_level BETWEEN 1 AND 10 AND new_level = expected_levels[1] + 1))");
                         });
                 });
 
@@ -263,6 +316,12 @@ namespace OrleansGameServer.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("current_star");
 
+                    b.Property<long>("EquipmentVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("equipment_version");
+
                     b.Property<int>("Level")
                         .HasColumnType("integer")
                         .HasColumnName("level");
@@ -276,7 +335,67 @@ namespace OrleansGameServer.Migrations
 
                     b.ToTable("player_characters", null, t =>
                         {
-                            t.HasCheckConstraint("ck_player_characters_valid", "character_id > 0 AND level >= 1 AND current_star BETWEEN 1 AND 5 AND shard_count >= 0");
+                            t.HasCheckConstraint("ck_player_characters_valid", "character_id > 0 AND level >= 1 AND current_star BETWEEN 1 AND 5 AND shard_count >= 0 AND equipment_version >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("OrleansGameServer.Data.PlayerEquipment", b =>
+                {
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("account_id");
+
+                    b.Property<Guid>("EquipmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipment_id");
+
+                    b.Property<int>("DefinitionId")
+                        .HasColumnType("integer")
+                        .HasColumnName("definition_id");
+
+                    b.Property<int>("EnhancementLevel")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("enhancement_level");
+
+                    b.Property<int?>("EquippedCharacterId")
+                        .HasColumnType("integer")
+                        .HasColumnName("equipped_character_id");
+
+                    b.Property<bool>("IsDisposed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_disposed");
+
+                    b.Property<int>("Slot")
+                        .HasColumnType("integer")
+                        .HasColumnName("slot");
+
+                    b.Property<Guid>("SourceRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_run_id");
+
+                    b.HasKey("AccountId", "EquipmentId")
+                        .HasName("pk_player_equipment");
+
+                    b.HasIndex("AccountId", "EquipmentId")
+                        .HasDatabaseName("ix_player_equipment_inventory")
+                        .HasFilter("NOT is_disposed");
+
+                    b.HasIndex("AccountId", "SourceRunId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_player_equipment_source_run");
+
+                    b.HasIndex("AccountId", "EquippedCharacterId", "Slot")
+                        .IsUnique()
+                        .HasDatabaseName("ux_player_equipment_character_slot")
+                        .HasFilter("equipped_character_id IS NOT NULL");
+
+                    b.ToTable("player_equipment", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_player_equipment_valid", "equipment_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND source_run_id <> '00000000-0000-0000-0000-000000000000'::uuid\r\nAND definition_id > 0 AND slot IN (1, 2)\r\nAND (equipped_character_id IS NULL OR equipped_character_id > 0)\r\nAND enhancement_level BETWEEN 0 AND 10\r\nAND (NOT is_disposed OR equipped_character_id IS NULL)");
                         });
                 });
 
@@ -370,6 +489,12 @@ namespace OrleansGameServer.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("elif");
 
+                    b.Property<long>("EnhancementStones")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("enhancement_stones");
+
                     b.Property<long>("Gold")
                         .HasColumnType("bigint")
                         .HasColumnName("gold");
@@ -389,7 +514,7 @@ namespace OrleansGameServer.Migrations
 
                     b.ToTable("player_wallets", null, t =>
                         {
-                            t.HasCheckConstraint("ck_player_wallets_non_negative", "gold >= 0 AND elif >= 0 AND star_candy >= 0 AND dungeon_ticket >= 0 AND draw_points >= 0");
+                            t.HasCheckConstraint("ck_player_wallets_non_negative", "gold >= 0 AND elif >= 0 AND star_candy >= 0 AND dungeon_ticket >= 0 AND draw_points >= 0 AND enhancement_stones >= 0");
                         });
                 });
 
@@ -485,6 +610,16 @@ namespace OrleansGameServer.Migrations
                         .HasConstraintName("fk_dungeon_runs_accounts");
                 });
 
+            modelBuilder.Entity("OrleansGameServer.Data.EquipmentOperation", b =>
+                {
+                    b.HasOne("OrleansGameServer.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_equipment_operations_accounts");
+                });
+
             modelBuilder.Entity("OrleansGameServer.Data.FieldHuntClearReceipt", b =>
                 {
                     b.HasOne("OrleansGameServer.Data.Account", null)
@@ -513,6 +648,29 @@ namespace OrleansGameServer.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_player_characters_accounts");
+                });
+
+            modelBuilder.Entity("OrleansGameServer.Data.PlayerEquipment", b =>
+                {
+                    b.HasOne("OrleansGameServer.Data.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_equipment_accounts");
+
+                    b.HasOne("OrleansGameServer.Data.PlayerCharacter", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId", "EquippedCharacterId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_player_equipment_characters");
+
+                    b.HasOne("OrleansGameServer.Data.DungeonRun", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId", "SourceRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_player_equipment_source_runs");
                 });
 
             modelBuilder.Entity("OrleansGameServer.Data.PlayerFormation", b =>

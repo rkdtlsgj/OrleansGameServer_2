@@ -1,4 +1,5 @@
 using Orleans;
+using OrleansGameServer.Common.Protocol;
 
 namespace OrleansGameServer.Grains;
 
@@ -11,6 +12,12 @@ public interface IPlayerGrain : IGrainWithGuidKey
     Task<PlayerSnapshot?> GetPlayerAsync();
 
     Task<PlayerCharacterSnapshot[]?> GetCharactersAsync();
+
+    Task<PlayerEquipmentResult> GetEquipmentAsync(Guid? afterEquipmentId);
+
+    Task<PlayerCharacterEquipmentResult> SetCharacterEquipmentAsync(Guid connectionId, long bindingVersion, int characterId, Guid? weaponEquipmentId, Guid? armorEquipmentId, long expectedVersion);
+
+    Task<PlayerEquipmentActionResult> ProcessEquipmentAsync(Guid connectionId, long bindingVersion, Guid operationId, EquipmentAction action, Guid[] equipmentIds, int[] expectedLevels);
 
     Task<CharacterUpgradeResult> UpgradeCharacterStarAsync(int characterId, int expectedCurrentStar);
 

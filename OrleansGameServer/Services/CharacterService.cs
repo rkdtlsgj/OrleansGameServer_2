@@ -63,11 +63,11 @@ public class CharacterService
             .Where(character => character.AccountId == accountId)
             .OrderBy(character => character.CharacterId)
             .ToArrayAsync(cancellationToken);
-
+        PlayerEquipment[] equipment = await ReadEquippedAsync(db, accountId, characters.Select(x => x.CharacterId).ToArray(), cancellationToken);
 
         // 데이터 검증과 능력치 계산이 성공해야 지급을 확정한다.
         PlayerCharacterSnapshot[] snapshots = characters
-            .Select(CreateSnapshot)
+            .Select(character => CreateSnapshot(character, equipment))
             .ToArray();
 
 
@@ -123,7 +123,8 @@ public class CharacterService
         if (character is null)
             return new CharacterUpgradeResult(ErrorCode.CharacterNotOwned, null, null);
 
-        PlayerCharacterSnapshot current = CreateSnapshot(character);
+        PlayerEquipment[] equipment = await ReadEquippedAsync(db, accountId, [characterId], cancellationToken);
+        PlayerCharacterSnapshot current = CreateSnapshot(character, equipment);
 
         if (current.CurrentStar != expectedCurrentStar)
             return new CharacterUpgradeResult(ErrorCode.CharacterStarMismatch, null, null);
@@ -143,7 +144,7 @@ public class CharacterService
         wallet.Gold -= goldCost;
         character.CurrentStar++;
 
-        PlayerCharacterSnapshot upgraded = CreateSnapshot(character);
+        PlayerCharacterSnapshot upgraded = CreateSnapshot(character, equipment);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -151,7 +152,7 @@ public class CharacterService
         return new CharacterUpgradeResult(ErrorCode.None, upgraded, wallet.Gold);
     }
 
-    private static PlayerCharacterSnapshot CreateSnapshot(PlayerCharacter character)
+    internal static PlayerCharacterSnapshot CreateSnapshot(PlayerCharacter character, PlayerEquipment[]? equipment = null)
     {
         CharacterDefinition definition = CharacterCatalog.Find(character.CharacterId) ?? throw new InvalidDataException($"캐릭터 마스터가 없습니다: {character.CharacterId}");
 
@@ -163,7 +164,7 @@ public class CharacterService
         int baseStar = definition.BaseStar;
         int currentStar = character.CurrentStar;
 
-        return new PlayerCharacterSnapshot(
+        var snapshot = new PlayerCharacterSnapshot(
             character.CharacterId,
             definition.Name,
             character.Level,
@@ -175,7 +176,31 @@ public class CharacterService
             CharacterGrowthRules.CalculateStat(definition.MagicAttack, baseStar, currentStar),
             CharacterGrowthRules.CalculateStat(definition.PhysicalDefense, baseStar, currentStar),
             CharacterGrowthRules.CalculateStat(definition.MagicDefense, baseStar, currentStar));
+
+        if (equipment is null || equipment.Length == 0)
+            return snapshot;
+
+        _ = EquipmentService.CreateLoadout(character, equipment);
+
+        foreach (PlayerEquipment item in equipment.Where(x => x.EquippedCharacterId == character.CharacterId))
+        {
+            PlayerEquipmentSnapshot bonus = EquipmentService.CreateSnapshot(item);
+            snapshot = snapshot with
+            {
+                MaxHp = checked(snapshot.MaxHp + bonus.MaxHp),
+                PhysicalAttack = checked(snapshot.PhysicalAttack + bonus.PhysicalAttack),
+                MagicAttack = checked(snapshot.MagicAttack + bonus.MagicAttack),
+                PhysicalDefense = checked(snapshot.PhysicalDefense + bonus.PhysicalDefense),
+                MagicDefense = checked(snapshot.MagicDefense + bonus.MagicDefense)
+            };
+        }
+
+        return snapshot;
     }
+
+    // 목록·승급·편성에서 캐릭터마다 별도 쿼리를 보내지 않고 착용 장비를 한 번에 읽는다.
+    private static Task<PlayerEquipment[]> ReadEquippedAsync(GameDbContext db, Guid accountId, int[] characterIds, CancellationToken cancellationToken) => db.PlayerEquipment.AsNoTracking()
+        .Where(x => x.AccountId == accountId && x.EquippedCharacterId.HasValue && characterIds.Contains(x.EquippedCharacterId.Value)).ToArrayAsync(cancellationToken);
 
     public async Task<CharacterAcquisitionResult> DrawAsync(Guid accountId, Guid drawId, CancellationToken cancellationToken)
     {
@@ -405,13 +430,14 @@ public class CharacterService
                  x.CharacterId == formation.SubCharacter2Id))
             .ToArrayAsync(cancellationToken);
 
-        PlayerFormationSnapshot snapshot = CreateFormationSnapshot(formation, characters);
+        PlayerEquipment[] equipment = await ReadEquippedAsync(db, account.Id, characters.Select(x => x.CharacterId).ToArray(), cancellationToken);
+        PlayerFormationSnapshot snapshot = CreateFormationSnapshot(formation, characters, equipment);
 
         return new PlayerFormationResult(ErrorCode.None, snapshot);
     }
 
     // 편성에 선택된 캐릭터의 현재 능력치로 전투용 최종 값을 계산한다.
-    internal static PlayerFormationSnapshot CreateFormationSnapshot(PlayerFormation formation, PlayerCharacter[] characters)
+    internal static PlayerFormationSnapshot CreateFormationSnapshot(PlayerFormation formation, PlayerCharacter[] characters, PlayerEquipment[]? equipment = null)
     {
         // 선택한 캐릭터가 실제 보유 목록에 있어야 한다.
         PlayerCharacterSnapshot FindSnapshot(int characterId)
@@ -419,7 +445,7 @@ public class CharacterService
             PlayerCharacter character = characters.SingleOrDefault(x => x.AccountId == formation.AccountId && x.CharacterId == characterId)
                 ?? throw new InvalidDataException($"편성이 참조하는 보유 캐릭터가 없습니다: {characterId}");
 
-            return CreateSnapshot(character);
+            return CreateSnapshot(character, equipment);
         }
 
         PlayerCharacterSnapshot main = FindSnapshot(formation.MainCharacterId);
@@ -537,7 +563,8 @@ public class CharacterService
         formation.SubCharacter2Id = subCharacter2Id;
 
         // 캐릭터 데이터 검증과 능력치 계산도 저장을 확정하기 전에 수행한다.
-        PlayerFormationSnapshot snapshot = CreateFormationSnapshot(formation, characters);
+        PlayerEquipment[] equipment = await ReadEquippedAsync(db, accountId, characters.Select(x => x.CharacterId).ToArray(), cancellationToken);
+        PlayerFormationSnapshot snapshot = CreateFormationSnapshot(formation, characters, equipment);
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

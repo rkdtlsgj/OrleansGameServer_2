@@ -13,7 +13,11 @@ public enum DungeonStatus
 
 
 // 입장 당시 비용과 예정 보상이다. 실제 지급 내역은 정산 응답으로 확인한다.
-public record DungeonAdmissionInfo(Guid RunId, int DungeonId, DungeonStatus Status, long StarCandyPaid, long TicketsPaid, long GoldOnClear, long ElifOnClear);
+public record DungeonAdmissionInfo(Guid RunId, int DungeonId, DungeonStatus Status, long StarCandyPaid, long TicketsPaid, long GoldOnClear, long ElifOnClear)
+{
+    public int? EquipmentDefinitionId { get; init; }
+    public string? EquipmentName { get; init; }
+}
 
 // 위치는 mm 단위다. 위치와 체력은 해당 판을 소유한 서버가 계산한다.
 public sealed record DungeonCombatInfo(int MainCharacterId, int MonsterId, int PlayerPositionMm, int MonsterPositionMm,

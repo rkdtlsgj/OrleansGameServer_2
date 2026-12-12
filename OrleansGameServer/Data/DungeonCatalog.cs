@@ -6,6 +6,8 @@ namespace OrleansGameServer.Data;
 // 입장 시점의 비용과 보상을 진행 기록에 옮길 때 사용하는 서버 기준값이다.
 internal sealed record DungeonDefinition(int Id, string Name, int MonsterId, int MonsterCount, long StarCandyCost, long TicketCost, long GoldReward, long ElifReward)
 {
+    public int? EquipmentDefinitionId { get; init; }
+
     internal void Validate()
     {
         if (MonsterCatalog.Find(MonsterId) is null)
@@ -28,6 +30,10 @@ internal sealed record DungeonDefinition(int Id, string Name, int MonsterId, int
 
         if (GoldReward == 0 && ElifReward == 0)
             throw new InvalidDataException($"던전 {Id}의 클리어 보상을 지정하세요.");
+
+        // 기존 장비 없는 정의는 허용하지만, 지정한 장비는 실제 기준표에 있어야 한다.
+        if (EquipmentDefinitionId.HasValue && EquipmentCatalog.Find(EquipmentDefinitionId.Value) is null)
+            throw new InvalidDataException($"던전 {Id}의 장비 보상을 확인하세요.");
     }
 }
 
@@ -35,6 +41,7 @@ internal static class DungeonCatalog
 {
     private static readonly Dictionary<int, DungeonDefinition> _dungeons = LoadFromFile(Path.Combine(AppContext.BaseDirectory, "Data", "dungeons.json"));
     internal static int Count => _dungeons.Count;
+    internal static IReadOnlyCollection<DungeonDefinition> All => _dungeons.Values;
     internal static DungeonDefinition? Find(int id) => _dungeons.TryGetValue(id, out DungeonDefinition? dungeon) ? dungeon : null;
 
     // 필드명을 잘못 써서 비용이나 보상이 0으로 처리되는 것을 막는다.

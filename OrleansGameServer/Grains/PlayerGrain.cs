@@ -6,7 +6,7 @@ using OrleansGameServer.Common.Protocol;
 
 namespace OrleansGameServer.Grains;
 
-public class PlayerGrain(PlayerService playerService, CharacterService characterService, BattleService battleService, StageService stageService, DungeonService dungeonService, TimeProvider timeProvider, FieldHuntRewardService fieldRewards) : Grain, IPlayerGrain
+public class PlayerGrain(PlayerService playerService, CharacterService characterService, BattleService battleService, StageService stageService, DungeonService dungeonService, TimeProvider timeProvider, FieldHuntRewardService fieldRewards, EquipmentService equipmentService) : Grain, IPlayerGrain
 {
     private readonly FieldHuntSession _fieldHunt = new();
     private readonly DungeonCombatSession _dungeonCombat = new();
@@ -71,6 +71,38 @@ public class PlayerGrain(PlayerService playerService, CharacterService character
     public Task<PlayerCharacterSnapshot[]?> GetCharactersAsync()
     {
         return characterService.GetOrCreateAsync(this.GetPrimaryKey(), CancellationToken.None);
+    }
+
+    public Task<PlayerEquipmentResult> GetEquipmentAsync(Guid? afterEquipmentId) => equipmentService.GetAsync(this.GetPrimaryKey(), afterEquipmentId, CancellationToken.None);
+
+    // 전투 시작과 장착 변경을 같은 계정 큐에서 처리한다. 연결 정보는 인증 문맥에서만 받는다.
+    public async Task<PlayerCharacterEquipmentResult> SetCharacterEquipmentAsync(Guid connectionId, long bindingVersion, int characterId, Guid? weaponEquipmentId, Guid? armorEquipmentId, long expectedVersion)
+    {
+        ErrorCode ready = await PrepareEquipmentAsync(connectionId, bindingVersion);
+
+        if (ready != ErrorCode.None)
+            return new(ready, null);
+
+        return await equipmentService.SetAsync(this.GetPrimaryKey(), characterId, weaponEquipmentId, armorEquipmentId, expectedVersion, CancellationToken.None);
+    }
+
+    public async Task<PlayerEquipmentActionResult> ProcessEquipmentAsync(Guid connectionId, long bindingVersion, Guid operationId,
+        EquipmentAction action, Guid[] equipmentIds, int[] expectedLevels)
+    {
+        ErrorCode ready = await PrepareEquipmentAsync(connectionId, bindingVersion);
+
+        if (ready != ErrorCode.None)
+            return new(ready, null);
+
+        return await equipmentService.ProcessAsync(this.GetPrimaryKey(), operationId, action, equipmentIds, expectedLevels, CancellationToken.None);
+    }
+
+    private async Task<ErrorCode> PrepareEquipmentAsync(Guid connectionId, long bindingVersion)
+    {
+        if (await YachtMatcher().IsBusyAsync(this.GetPrimaryKey()))
+            return ErrorCode.YachtAlreadyInProgress;
+
+        return await _fieldHunt.PrepareEquipmentAsync(this.GetPrimaryKey(), fieldRewards, connectionId, bindingVersion);
     }
 
     // 계정의 캐릭터를 승급한다.
@@ -141,7 +173,11 @@ public class PlayerGrain(PlayerService playerService, CharacterService character
             return new PlayerDungeonAdmissionResult(result.ErrorCode, null);
 
         DungeonAdmission run = result.Run ?? throw new InvalidDataException("던전 입장 성공 기록이 없습니다.");
-        var snapshot = new PlayerDungeonAdmissionSnapshot(run.RunId, run.DungeonId, ToDungeonStatus(run.Status), run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear);
+        var snapshot = new PlayerDungeonAdmissionSnapshot(run.RunId, run.DungeonId, ToDungeonStatus(run.Status), run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear)
+        {
+            EquipmentDefinitionId = run.EquipmentDefinitionId,
+            EquipmentName = run.EquipmentDefinitionId is int definitionId ? EquipmentCatalog.Find(definitionId)?.Name : null
+        };
         return new PlayerDungeonAdmissionResult(ErrorCode.None, snapshot);
     }
 
@@ -240,7 +276,11 @@ public class PlayerGrain(PlayerService playerService, CharacterService character
         if (settlement.Status is not (DungeonRunStatus.Cleared or DungeonRunStatus.Refunded or DungeonRunStatus.Canceled))
             throw new InvalidDataException("던전 종료 상태가 확정되지 않았습니다.");
 
-        return new PlayerDungeonSettlementSnapshot(settlement.RunId, settlement.DungeonId, ToDungeonStatus(settlement.Status), settlement.GoldGranted, settlement.ElifGranted, settlement.StarCandyRefunded, settlement.TicketsRefunded);
+        return new PlayerDungeonSettlementSnapshot(settlement.RunId, settlement.DungeonId, ToDungeonStatus(settlement.Status), settlement.GoldGranted, settlement.ElifGranted, settlement.StarCandyRefunded, settlement.TicketsRefunded)
+        {
+            EquipmentDefinitionId = settlement.EquipmentDefinitionId,
+            EquipmentId = settlement.EquipmentId
+        };
     }
 
     private static DungeonStatus ToDungeonStatus(DungeonRunStatus status)

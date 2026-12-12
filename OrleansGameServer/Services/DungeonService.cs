@@ -5,11 +5,17 @@ using ErrorCode = OrleansGameServer.Common.Protocol.ErrorCode;
 
 namespace OrleansGameServer.Services;
 
-internal sealed record DungeonAdmission(Guid RunId, int DungeonId, DungeonRunStatus Status, long StarCandyPaid, long TicketsPaid, long GoldOnClear, long ElifOnClear);
+internal sealed record DungeonAdmission(Guid RunId, int DungeonId, DungeonRunStatus Status, long StarCandyPaid, long TicketsPaid, long GoldOnClear, long ElifOnClear)
+{
+    public int? EquipmentDefinitionId { get; init; }
+}
 internal sealed record DungeonAdmissionResult(ErrorCode ErrorCode, DungeonAdmission? Run);
 
 internal sealed record DungeonSettlement(Guid RunId, int DungeonId, DungeonRunStatus Status, long GoldGranted, long ElifGranted, long StarCandyRefunded, long TicketsRefunded)
 {
+    public int? EquipmentDefinitionId { get; init; }
+    public Guid? EquipmentId { get; init; }
+
     // 입장 당시 금액과 확정된 상태를 사용하므로 나중에 조회해도 같은 정산 내역을 반환한다.
     internal static DungeonSettlement FromRun(DungeonRun run) => run.Status switch
     {
@@ -213,8 +219,7 @@ public sealed class DungeonService
             return new(ErrorCode.DungeonRunConflict, null);
 
         if (run.Status is DungeonRunStatus.Cleared or DungeonRunStatus.Refunded or DungeonRunStatus.Canceled)
-            return new(ErrorCode.None, DungeonSettlement.FromRun(run));
-
+            return new(ErrorCode.None, await ReadSettlementAsync(db, run, cancellationToken));
 
         if (run.Status != DungeonRunStatus.InProgress)
             throw new InvalidDataException("잘못된 던전 진행 상태입니다.");
@@ -266,7 +271,7 @@ public sealed class DungeonService
             return new(ErrorCode.DungeonRunNotFound, null, null);
 
         if (run.Status is DungeonRunStatus.Cleared or DungeonRunStatus.Refunded or DungeonRunStatus.Canceled)
-            return new(ErrorCode.None, null, DungeonSettlement.FromRun(run));
+            return new(ErrorCode.None, null, await ReadSettlementAsync(db, run, cancellationToken));
 
         if (run.ConnectionId != connectionId)
             return new(ErrorCode.DungeonConnectionMismatch, null, null);
@@ -296,9 +301,47 @@ public sealed class DungeonService
         if (!DungeonRules.Finish(wallet, run, connectionId, reason.Value))
             throw new InvalidDataException("잠근 던전의 진행 상태와 연결을 확인해야 합니다.");
 
+        DungeonSettlement settlement = DungeonSettlement.FromRun(run);
+
+        if (run.Status == DungeonRunStatus.Cleared && run.EquipmentDefinitionId.HasValue)
+        {
+            EquipmentDefinition definition = EquipmentCatalog.Find(run.EquipmentDefinitionId.Value)
+                ?? throw new InvalidDataException("입장 당시 장비 보상 정보를 찾을 수 없습니다.");
+            var equipment = new PlayerEquipment
+            {
+                AccountId = accountId,
+                EquipmentId = Guid.CreateVersion7(),
+                DefinitionId = definition.Id,
+                Slot = definition.Slot,
+                SourceRunId = run.RunId
+            };
+            // 계정 잠금 안에서 재화·장비·클리어 상태를 한 번에 저장한다.
+            db.PlayerEquipment.Add(equipment);
+            settlement = settlement with { EquipmentDefinitionId = equipment.DefinitionId, EquipmentId = equipment.EquipmentId };
+        }
+
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new(ErrorCode.None, null, DungeonSettlement.FromRun(run));
+        return new(ErrorCode.None, null, settlement);
+    }
+
+    // 재조회는 실제 지급된 개별 장비를 반환한다. 예정 보상만 보고 새로 생성하지 않는다.
+    private static async Task<DungeonSettlement> ReadSettlementAsync(GameDbContext db, DungeonRun run, CancellationToken cancellationToken)
+    {
+        DungeonSettlement settlement = DungeonSettlement.FromRun(run);
+
+        if (run.Status != DungeonRunStatus.Cleared || !run.EquipmentDefinitionId.HasValue)
+            return settlement;
+
+        var equipment = await db.PlayerEquipment.AsNoTracking()
+            .Where(x => x.AccountId == run.AccountId && x.SourceRunId == run.RunId)
+            .Select(x => new { x.EquipmentId, x.DefinitionId })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (equipment is null || equipment.DefinitionId != run.EquipmentDefinitionId.Value)
+            throw new InvalidDataException("클리어 기록과 지급된 장비가 일치하지 않습니다.");
+
+        return settlement with { EquipmentDefinitionId = equipment.DefinitionId, EquipmentId = equipment.EquipmentId };
     }
 
     // 호출자가 계정 행을 잠근 트랜잭션 안에서 다른 게임 작업의 허용 여부를 확인한다.
@@ -306,5 +349,6 @@ public sealed class DungeonService
         => db.DungeonRuns.AnyAsync(x => x.AccountId == accountId && x.Status == DungeonRunStatus.InProgress, cancellationToken);
 
     // 현재 상태와 입장 당시 금액을 반환한다. GoldOnClear와 ElifOnClear는 예정 보상이다.
-    private static DungeonAdmissionResult Success(DungeonRun run) => new(ErrorCode.None, new DungeonAdmission(run.RunId, run.DungeonId, run.Status, run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear));
+    private static DungeonAdmissionResult Success(DungeonRun run) => new(ErrorCode.None,
+        new DungeonAdmission(run.RunId, run.DungeonId, run.Status, run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear) { EquipmentDefinitionId = run.EquipmentDefinitionId });
 }

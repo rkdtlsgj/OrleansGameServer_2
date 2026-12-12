@@ -20,6 +20,8 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     internal DbSet<FieldHuntClearReceipt> FieldHuntClearReceipts => Set<FieldHuntClearReceipt>();
 
     internal DbSet<DungeonRun> DungeonRuns => Set<DungeonRun>();
+    internal DbSet<PlayerEquipment> PlayerEquipment => Set<PlayerEquipment>();
+    internal DbSet<EquipmentOperation> EquipmentOperations => Set<EquipmentOperation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -45,10 +47,11 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
 
         var wallet = modelBuilder.Entity<PlayerWallet>();
         wallet.ToTable("player_wallets", table => table.HasCheckConstraint(
-            "ck_player_wallets_non_negative", "gold >= 0 AND elif >= 0 AND star_candy >= 0 AND dungeon_ticket >= 0 AND draw_points >= 0"));
+            "ck_player_wallets_non_negative", "gold >= 0 AND elif >= 0 AND star_candy >= 0 AND dungeon_ticket >= 0 AND draw_points >= 0 AND enhancement_stones >= 0"));
         wallet.HasKey(x => x.AccountId).HasName("pk_player_wallets");
         wallet.Property(x => x.AccountId).HasColumnName("account_id").ValueGeneratedNever();
         wallet.Property(x => x.Gold).HasColumnName("gold");
+        wallet.Property(x => x.EnhancementStones).HasColumnName("enhancement_stones").HasDefaultValue(0L);
         wallet.Property(x => x.Elif).HasColumnName("elif");
         wallet.Property(x => x.DrawPoints)
             .HasColumnName("draw_points")
@@ -75,7 +78,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
             table.HasCheckConstraint(
                 "ck_player_characters_valid",
                 "character_id > 0 AND level >= 1 " +
-                "AND current_star BETWEEN 1 AND 5 AND shard_count >= 0"));
+                "AND current_star BETWEEN 1 AND 5 AND shard_count >= 0 AND equipment_version >= 0"));
 
         character.HasKey(x => new { x.AccountId, x.CharacterId }).HasName("pk_player_characters");
 
@@ -88,6 +91,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         character.Property(x => x.CurrentStar).HasColumnName("current_star");
 
         character.Property(x => x.ShardCount).HasColumnName("shard_count");
+        character.Property(x => x.EquipmentVersion).HasColumnName("equipment_version").HasDefaultValue(0L);
 
         character.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_player_characters_accounts");
 
@@ -262,6 +266,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
     AND run_id <> '00000000-0000-0000-0000-000000000000'::uuid
     AND connection_id <> '00000000-0000-0000-0000-000000000000'::uuid
     AND dungeon_id > 0
+    AND (equipment_definition_id IS NULL OR equipment_definition_id > 0)
     AND (
         (
             status IN (1, 2, 3)
@@ -279,6 +284,7 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
             AND tickets_paid = 0
             AND gold_on_clear = 0
             AND elif_on_clear = 0
+            AND equipment_definition_id IS NULL
         )
     )
     """));
@@ -292,10 +298,64 @@ public class GameDbContext(DbContextOptions<GameDbContext> options) : DbContext(
         run.Property(x => x.TicketsPaid).HasColumnName("tickets_paid");
         run.Property(x => x.GoldOnClear).HasColumnName("gold_on_clear");
         run.Property(x => x.ElifOnClear).HasColumnName("elif_on_clear");
+        run.Property(x => x.EquipmentDefinitionId).HasColumnName("equipment_definition_id");
         run.Property(x => x.Status).HasColumnName("status").HasConversion<int>();
         run.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
             .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_dungeon_runs_accounts");
         // InProgress(1)인 행만 유일해야 하므로 이전에 종료된 기록은 보관할 수 있다.
         run.HasIndex(x => x.AccountId).IsUnique().HasFilter("status = 1").HasDatabaseName("ux_dungeon_runs_active_account");
+
+        var equipment = modelBuilder.Entity<PlayerEquipment>();
+        equipment.ToTable("player_equipment", table => table.HasCheckConstraint("ck_player_equipment_valid", """
+            equipment_id <> '00000000-0000-0000-0000-000000000000'::uuid
+            AND source_run_id <> '00000000-0000-0000-0000-000000000000'::uuid
+            AND definition_id > 0 AND slot IN (1, 2)
+            AND (equipped_character_id IS NULL OR equipped_character_id > 0)
+            AND enhancement_level BETWEEN 0 AND 10
+            AND (NOT is_disposed OR equipped_character_id IS NULL)
+            """));
+        equipment.HasKey(x => new { x.AccountId, x.EquipmentId }).HasName("pk_player_equipment");
+        equipment.Property(x => x.AccountId).HasColumnName("account_id").ValueGeneratedNever();
+        equipment.Property(x => x.EquipmentId).HasColumnName("equipment_id").ValueGeneratedNever();
+        equipment.Property(x => x.DefinitionId).HasColumnName("definition_id");
+        equipment.Property(x => x.Slot).HasColumnName("slot").HasConversion<int>();
+        equipment.Property(x => x.SourceRunId).HasColumnName("source_run_id");
+        equipment.Property(x => x.EquippedCharacterId).HasColumnName("equipped_character_id");
+        equipment.Property(x => x.EnhancementLevel).HasColumnName("enhancement_level").HasDefaultValue(0);
+        equipment.Property(x => x.IsDisposed).HasColumnName("is_disposed").HasDefaultValue(false);
+        equipment.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_player_equipment_accounts");
+        equipment.HasOne<DungeonRun>().WithMany().HasForeignKey(x => new { x.AccountId, x.SourceRunId })
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_player_equipment_source_runs");
+        equipment.HasOne<PlayerCharacter>().WithMany().HasForeignKey(x => new { x.AccountId, x.EquippedCharacterId })
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_player_equipment_characters");
+        equipment.HasIndex(x => new { x.AccountId, x.SourceRunId }).IsUnique().HasDatabaseName("ux_player_equipment_source_run");
+        equipment.HasIndex(x => new { x.AccountId, x.EquippedCharacterId, x.Slot }).IsUnique()
+            .HasFilter("equipped_character_id IS NOT NULL").HasDatabaseName("ux_player_equipment_character_slot");
+        equipment.HasIndex(x => new { x.AccountId, x.EquipmentId }).HasFilter("NOT is_disposed").HasDatabaseName("ix_player_equipment_inventory");
+
+        var operation = modelBuilder.Entity<EquipmentOperation>();
+        operation.ToTable("equipment_operations", table => table.HasCheckConstraint("ck_equipment_operations_valid", """
+            operation_id <> '00000000-0000-0000-0000-000000000000'::uuid
+            AND cardinality(equipment_ids) BETWEEN 1 AND 50
+            AND cardinality(equipment_ids) = cardinality(expected_levels)
+            AND 0 <= ALL(expected_levels) AND 10 >= ALL(expected_levels)
+            AND ((action = 1 AND gold_delta = 0 AND stone_delta > 0 AND new_level IS NULL)
+              OR (action = 2 AND gold_delta > 0 AND stone_delta = 0 AND new_level IS NULL)
+              OR (action = 3 AND cardinality(equipment_ids) = 1 AND gold_delta < 0 AND stone_delta < 0
+                  AND new_level IS NOT NULL AND new_level BETWEEN 1 AND 10 AND new_level = expected_levels[1] + 1))
+            """));
+        operation.HasKey(x => new { x.AccountId, x.OperationId }).HasName("pk_equipment_operations");
+        operation.Property(x => x.AccountId).HasColumnName("account_id").ValueGeneratedNever();
+        operation.Property(x => x.OperationId).HasColumnName("operation_id").ValueGeneratedNever();
+        operation.Property(x => x.Action).HasColumnName("action").HasConversion<int>();
+        operation.Property(x => x.EquipmentIds).HasColumnName("equipment_ids");
+        operation.Property(x => x.ExpectedLevels).HasColumnName("expected_levels");
+        operation.Property(x => x.GoldDelta).HasColumnName("gold_delta");
+        operation.Property(x => x.StoneDelta).HasColumnName("stone_delta");
+        operation.Property(x => x.NewLevel).HasColumnName("new_level");
+        operation.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+        operation.HasOne<Account>().WithMany().HasForeignKey(x => x.AccountId)
+            .OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_equipment_operations_accounts");
     }
 }

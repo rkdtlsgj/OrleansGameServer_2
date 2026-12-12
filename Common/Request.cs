@@ -23,6 +23,17 @@ public record GetPlayerRequest() : IRequest; //조회
 public record GetCharactersRequest() : IRequest; // 보유캐릭터 조회
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public record GetEquipmentRequest([property: JsonRequired] Guid? AfterEquipmentId) : IRequest;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public record SetCharacterEquipmentRequest([property: JsonRequired] int CharacterId, [property: JsonRequired] Guid? WeaponEquipmentId,
+    [property: JsonRequired] Guid? ArmorEquipmentId, [property: JsonRequired] long ExpectedVersion) : IRequest;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public record ProcessEquipmentRequest([property: JsonRequired] Guid OperationId, [property: JsonRequired] EquipmentAction Action,
+    [property: JsonRequired] EquipmentTarget[] Targets) : IRequest;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public record UpgradeCharacterStarRequest([property: JsonRequired] int CharacterId, [property: JsonRequired] int ExpectedCurrentStar) : IRequest; //등급 업
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

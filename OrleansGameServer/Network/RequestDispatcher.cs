@@ -63,6 +63,21 @@ internal partial class RequestDispatcher
             responseProtocol = Protocol.Ping;
             response = new Common.Protocol.Response(Ok: true, ErrorCode: ErrorCode.None, Data: pong);
         }
+        else if (request is OwnedRequest<GetEquipmentRequest> getEquipment)
+        {
+            responseProtocol = Protocol.GetEquipment;
+            response = await GetEquipmentAsync(session, getEquipment.Payload, cancellationToken);
+        }
+        else if (request is OwnedRequest<SetCharacterEquipmentRequest> setEquipment)
+        {
+            responseProtocol = Protocol.SetCharacterEquipment;
+            response = await SetEquipmentAsync(session, setEquipment.Payload, cancellationToken);
+        }
+        else if (request is OwnedRequest<ProcessEquipmentRequest> processEquipment)
+        {
+            responseProtocol = Protocol.ProcessEquipment;
+            response = await ProcessEquipmentAsync(session, processEquipment.Payload, cancellationToken);
+        }
         else if (request is OwnedRequest<RegisterRequest> registerRequest)
         {
             responseProtocol = Protocol.Register;
@@ -474,7 +489,11 @@ internal partial class RequestDispatcher
             return new Common.Protocol.Response(false, result.ErrorCode, null);
 
         PlayerDungeonAdmissionSnapshot run = result.Run ?? throw new InvalidDataException("던전 입장 성공 기록이 없습니다.");
-        var info = new DungeonAdmissionInfo(run.RunId, run.DungeonId, run.Status, run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear);
+        var info = new DungeonAdmissionInfo(run.RunId, run.DungeonId, run.Status, run.StarCandyPaid, run.TicketsPaid, run.GoldOnClear, run.ElifOnClear)
+        {
+            EquipmentDefinitionId = run.EquipmentDefinitionId,
+            EquipmentName = run.EquipmentName
+        };
         return new Common.Protocol.Response(true, ErrorCode.None, info);
     }
 
@@ -485,6 +504,15 @@ internal partial class RequestDispatcher
 
         PlayerDungeonSettlementSnapshot settlement = result.Settlement ?? throw new InvalidDataException("던전 정산 성공 영수증이 없습니다.");
         RewardItem[] rewards = ClearRewards(settlement.GoldGranted, settlement.ElifGranted);
+
+        if (settlement.EquipmentDefinitionId.HasValue || settlement.EquipmentId.HasValue)
+        {
+            if (settlement.Status != DungeonStatus.Cleared || settlement.EquipmentDefinitionId is not > 0 || settlement.EquipmentId is not Guid equipmentId || equipmentId == Guid.Empty)
+                throw new InvalidDataException("장비 보상에는 승리 기록과 장비 번호가 모두 필요합니다.");
+
+            rewards = [.. rewards, new(RewardType.Equipment, 1, EquipmentDefinitionId: settlement.EquipmentDefinitionId, EquipmentId: equipmentId)];
+        }
+
         var refunds = new List<RewardItem>();
 
         if (settlement.StarCandyRefunded > 0)

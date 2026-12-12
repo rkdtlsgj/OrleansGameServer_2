@@ -22,6 +22,7 @@ Console.WriteLine($"몬스터 기본 정보 {MonsterCatalog.Count}종 로드 완
 Console.WriteLine($"스테이지 기본 정보 {StageCatalog.Count}종 로드 완료.");
 Console.WriteLine($"1챕터 필드 사냥 {FieldHuntCatalog.Count}단계 로드 완료.");
 Console.WriteLine($"던전 기본 정보 {DungeonCatalog.Count}종 로드 완료.");
+Console.WriteLine($"장비 기본 정보 {EquipmentCatalog.Count}종 로드 완료.");
 
 builder.Configuration.AddJsonFile("appsettings.Local.json",optional:true);
 // 로컬 파일보다 실행 환경의 명시적 설정이 우선한다. 비밀 값은 로그에 출력하지 않는다.
@@ -54,6 +55,7 @@ builder.Services.AddSingleton<AccountService>();
 builder.Services.AddSingleton<SessionService>();
 builder.Services.AddSingleton<PlayerService>();
 builder.Services.AddSingleton<CharacterService>();
+builder.Services.AddSingleton<EquipmentService>();
 builder.Services.AddSingleton<BattleService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<StageService>();

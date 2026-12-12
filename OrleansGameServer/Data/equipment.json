@@ -1,0 +1,6 @@
+[
+  { "Id": 3001, "Name": "수련용 무기", "Slot": 1, "MaxHp": 0, "PhysicalAttack": 6, "MagicAttack": 6, "PhysicalDefense": 0, "MagicDefense": 0 },
+  { "Id": 3002, "Name": "수련용 방어구", "Slot": 2, "MaxHp": 30, "PhysicalAttack": 0, "MagicAttack": 0, "PhysicalDefense": 3, "MagicDefense": 3 },
+  { "Id": 3003, "Name": "견고한 무기", "Slot": 1, "MaxHp": 0, "PhysicalAttack": 12, "MagicAttack": 12, "PhysicalDefense": 0, "MagicDefense": 0 },
+  { "Id": 3004, "Name": "견고한 방어구", "Slot": 2, "MaxHp": 60, "PhysicalAttack": 0, "MagicAttack": 0, "PhysicalDefense": 6, "MagicDefense": 6 }
+]

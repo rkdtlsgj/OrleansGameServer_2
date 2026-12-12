@@ -11,8 +11,10 @@ public enum RewardType
     DungeonTicket = 4,
     DrawPoints = 5,
     Character = 6,
-    CharacterShard = 7
+    CharacterShard = 7,
+    Equipment = 8
 }
 
-// 지급·환불 수량은 양수이며, 캐릭터·조각에만 CharacterId를 지정한다. 현재 잔액과는 별개다.
-public record RewardItem(RewardType Type, long Amount, int? CharacterId = null);
+// 장비 보상은 수량 1과 정의·개별 ID를 사용한다. 다른 보상은 장비 ID를 지정하지 않는다.
+public record RewardItem(RewardType Type, long Amount, int? CharacterId = null,
+    int? EquipmentDefinitionId = null, Guid? EquipmentId = null);

@@ -30,6 +30,12 @@ internal static class RequestMaterializer
 
             Protocol.GetCharacters => Create(packet, RequestJsonContext.Default.GetCharactersRequest),
 
+            Protocol.GetEquipment => Create(packet, RequestJsonContext.Default.GetEquipmentRequest),
+
+            Protocol.SetCharacterEquipment => Create(packet, RequestJsonContext.Default.SetCharacterEquipmentRequest),
+
+            Protocol.ProcessEquipment => Create(packet, RequestJsonContext.Default.ProcessEquipmentRequest),
+
             Protocol.UpgradeCharacterStar => Create(packet, RequestJsonContext.Default.UpgradeCharacterStarRequest),
 
             Protocol.DrawCharacter => Create(packet, RequestJsonContext.Default.DrawCharacterRequest),
